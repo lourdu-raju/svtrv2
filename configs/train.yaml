@@ -1,0 +1,42 @@
+# Default recipe: train a base model from scratch on production crops.
+# Values here override svtrv2.config.DEFAULTS; None keeps the default.
+
+model: base
+msr_bins:
+  - { name: short,  min_ar: 0.0, max_ar: 2.5,  height: 96, width: 240, feature_h: 12, timesteps: 30 }
+  - { name: medium, min_ar: 2.5, max_ar: 3.1,  height: 96, width: 304, feature_h: 12, timesteps: 38 }
+  - { name: long,   min_ar: 3.1, max_ar: .inf, height: 96, width: 408, feature_h: 12, timesteps: 51 }
+pad_mode: edge
+aug_level: digital
+crop_jitter: 0.10
+
+epochs: 150
+batch: 256
+lr: 3.0e-4
+min_lr: 1.0e-6
+weight_decay: 1.0e-4
+warmup_epochs: 3
+patience: 60
+grad_clip: 5.0
+
+amp: true
+amp_dtype: bf16
+compile: true
+workers: 8
+seed: 42
+
+ema_decay: 0.9999
+eval_ema: true
+
+split: [0.9, 0.05, 0.05]
+group_split: true
+
+# Two-phase SVTRv2 schedule:
+ctc_weight: 1.0
+align_weight: 0.5
+align_warmup_epochs: 40
+align_content_only: false
+sgm_weight: 1.0
+sgm_start_epoch: 5
+sgm_warmup_epochs: 10
+blank_bias: -2.0

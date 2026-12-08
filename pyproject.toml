@@ -1,0 +1,90 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "svtrv2"
+version = "2.0.0"
+description = "SVTRv2 digital-meter OCR: six model sizes, training, inference, ONNX export."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+authors = [{ name = "Lourdu Raju" }]
+maintainers = [{ name = "Lourdu Raju" }]
+keywords = [
+  "ocr",
+  "meter-reading",
+  "scene-text-recognition",
+  "seven-segment-display",
+  "pytorch",
+  "ctc",
+  "onnx",
+  "model-training",
+  "inference",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Operating System :: POSIX :: Linux",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+  "torch>=2.3",
+  "opencv-python>=4.8",
+  "numpy>=1.26",
+  "pyyaml>=6.0",
+  "tqdm>=4.66",
+  "albumentations>=1.4",
+]
+
+[project.optional-dependencies]
+export = [
+  "onnx>=1.16",
+  "onnxruntime>=1.18",
+]
+export-gpu = [
+  "onnx>=1.16",
+  "onnxruntime-gpu>=1.18; platform_system == 'Linux'",
+]
+dev = [
+  "pytest>=8.2",
+  "ruff>=0.6",
+]
+
+[project.scripts]
+svtrv2 = "svtrv2.cli:main"
+
+[project.urls]
+Repository = "https://github.com/lourdu-raju/svtrv2"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/svtrv2"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/svtrv2", "tests", "configs", "docs", "tools", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = [
+  "ignore::DeprecationWarning",
+  "ignore::UserWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["N802", "N803", "N806"]

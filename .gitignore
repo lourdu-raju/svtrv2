@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
+.venv/
+venv/
+env/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Training artifacts (kept out of git on purpose)
+runs/
+checkpoints/
+*.pth
+*.ckpt
+*.onnx
+msr_size_cache.json
+
+# Exports
+release.json
+
+# Logs
+*.log
+logs/
+
+# Scratch
+scratch/
+.tmp/

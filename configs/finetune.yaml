@@ -1,0 +1,39 @@
+# Fine-tune a converged checkpoint onto new data.
+# Use with:  svtrv2 train --config configs/finetune.yaml \
+#              --init-ckpt <base.pth> --data <dir> --name <new-run>
+
+model: base
+pad_mode: edge
+aug_level: digital
+crop_jitter: 0.10
+
+# Short and slow: a continuation, not a restart.
+epochs: 30
+batch: 256
+lr: 3.0e-5
+min_lr: 1.0e-6
+weight_decay: 1.0e-4
+warmup_epochs: 1
+patience: 10
+grad_clip: 5.0
+
+amp: true
+amp_dtype: bf16
+compile: true
+workers: 8
+seed: 42
+
+ema_decay: 0.9999
+eval_ema: true
+
+split: [0.9, 0.05, 0.05]
+group_split: true
+
+# Hold the schedule where the base run ended: alignment warmup off,
+# SGM at full weight.  Without this a fine-tune re-applies the anti-
+# collapse warmup to an already-aligned model (measured: -14.4 pts).
+finetune: true
+
+# Inherit the base run's canvas geometry.  Set keep_active_bins: true
+# only to deliberately retrain onto a different canvas.
+keep_active_bins: false

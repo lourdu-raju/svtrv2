@@ -1,0 +1,146 @@
+"""svtrv2 -- OCR engine for digital utility-meter displays.
+
+The package exposes the full engine: configuration, data loading, model,
+training, evaluation, inference and ONNX export.  Everything is importable
+directly from the top-level namespace; sub-packages hold the
+implementations.
+"""
+
+from __future__ import annotations
+
+__version__ = "2.0.0"
+
+from .config import (
+    BLANK_IDX,
+    CHARSET,
+    DEFAULTS,
+    DEFAULT_MSR_BINS,
+    MODEL_NAMES,
+    NUM_CLASSES,
+    TrainingConfig,
+    load_config,
+    make_msr_bins,
+    select_msr_bin,
+    validate_bins,
+)
+from .data import (
+    MeterDataset,
+    MeterSample,
+    MSRBatchSampler,
+    build_loaders,
+    collate_fn,
+    content_span,
+    group_split,
+    meter_id_of,
+    parse_manifest,
+)
+from .decoding import (
+    CTCCodec,
+    match_report,
+    strip_leading_zeros,
+    to_reading,
+)
+from .engine import (
+    Evaluator,
+    Exporter,
+    PredictOptions,
+    Trainer,
+    describe_device,
+    evaluate,
+    export_onnx,
+    export_release,
+    fit,
+    load_checkpoint,
+    predict_dir,
+    predict_image,
+    preflight_memory,
+    resolve_device,
+    seed_all,
+)
+from .imaging import (
+    MSRTransform,
+    build_msr_transforms,
+    build_transforms,
+    detector_jitter,
+    fit_pad,
+    keep_legible,
+)
+from .losses import FocalCTCLoss, SGMLoss, UniformAlignmentLoss
+from .models import (
+    DEFAULT_VARIANT,
+    VARIANTS,
+    SVTRNet,
+    SVTRv2Config,
+    SVTRv2Net,
+    Variant,
+    build_model,
+    count_parameters,
+    get_variant,
+    model_config,
+    resolve_model_name,
+)
+from .utils import Prediction
+
+__all__ = [
+    "BLANK_IDX",
+    "CHARSET",
+    "CTCCodec",
+    "DEFAULTS",
+    "DEFAULT_MSR_BINS",
+    "DEFAULT_VARIANT",
+    "Evaluator",
+    "Exporter",
+    "FocalCTCLoss",
+    "MODEL_NAMES",
+    "MSRBatchSampler",
+    "MSRTransform",
+    "MeterDataset",
+    "MeterSample",
+    "NUM_CLASSES",
+    "Prediction",
+    "PredictOptions",
+    "SGMLoss",
+    "SVTRNet",
+    "SVTRv2Config",
+    "SVTRv2Net",
+    "Trainer",
+    "TrainingConfig",
+    "UniformAlignmentLoss",
+    "VARIANTS",
+    "Variant",
+    "__version__",
+    "build_loaders",
+    "build_model",
+    "build_msr_transforms",
+    "build_transforms",
+    "collate_fn",
+    "content_span",
+    "count_parameters",
+    "describe_device",
+    "detector_jitter",
+    "evaluate",
+    "export_onnx",
+    "export_release",
+    "fit",
+    "fit_pad",
+    "get_variant",
+    "group_split",
+    "keep_legible",
+    "load_checkpoint",
+    "load_config",
+    "make_msr_bins",
+    "match_report",
+    "meter_id_of",
+    "model_config",
+    "parse_manifest",
+    "predict_dir",
+    "predict_image",
+    "preflight_memory",
+    "resolve_device",
+    "resolve_model_name",
+    "seed_all",
+    "select_msr_bin",
+    "strip_leading_zeros",
+    "to_reading",
+    "validate_bins",
+]

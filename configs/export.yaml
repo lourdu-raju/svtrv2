@@ -1,0 +1,9 @@
+# ONNX export settings.
+# Width is fixed per bin (dynamic batch only): fixed widths export and run
+# far more reliably under TensorRT than fully-dynamic widths.
+
+opset: 18
+per_bin: true
+verify: true
+verify_tolerance: 1.0e-3
+output_dir: exports
