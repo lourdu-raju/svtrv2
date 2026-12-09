@@ -1,4 +1,8 @@
-"""Argument parser for ``svtrv2``: one subcommand per engine entry point."""
+"""Argument parser for ``svtrv2``: one subcommand per engine entry point.
+
+Each subcommand carries its own usage examples in its ``--help`` output so
+``svtrv2 <command> --help`` is a self-contained reference.
+"""
 
 from __future__ import annotations
 
@@ -7,22 +11,130 @@ import argparse
 from ..models.variants import VARIANTS
 
 
+class _Fmt(argparse.RawDescriptionHelpFormatter, argparse.ArgumentDefaultsHelpFormatter):
+    """Preserves the epilog layout *and* prints default values."""
+
+
+_EPILOG = """\
+Common workflow:
+
+  svtrv2 doctor DATA                             # sanity-check the dataset
+  svtrv2 bins   --data DATA                      # fit MSR canvases to the data
+  svtrv2 train  --model base --data DATA --name run1
+  svtrv2 eval   --ckpt runs/run1/best.pth --data DATA
+  svtrv2 predict --ckpt runs/run1/best.pth --source img_or_dir -o out.csv
+  svtrv2 export  --ckpt runs/run1/best.pth --all --output release/
+  svtrv2 predict-onnx --release release/ --source img_or_dir -o out.csv
+
+Say ``svtrv2 <command> --help`` for the flags and examples for that command.
+"""
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="svtrv2", description="SVTRv2 digital meter OCR"
+        prog="svtrv2",
+        description="SVTRv2 digital-meter OCR — train, evaluate, read, export.",
+        epilog=_EPILOG,
+        formatter_class=_Fmt,
     )
     parser.add_argument("--version", action="store_true", help="print version and exit")
-    sub = parser.add_subparsers(dest="command")
+    sub = parser.add_subparsers(dest="command", metavar="<command>")
 
-    _add_train(sub.add_parser("train", help="train or continue a model"))
-    _add_val(sub.add_parser("val", help="evaluate a checkpoint"))
-    _add_predict(sub.add_parser("predict", help="read one image or a folder"))
-    _add_predict_onnx(sub.add_parser("predict-onnx", help="read via an exported release"))
-    _add_export(sub.add_parser("export", help="export ONNX for one bin or all bins"))
-    _add_info(sub.add_parser("info", help="show a variant's shape and parameter count"))
-    _add_bins(sub.add_parser("bins", help="measure a dataset and suggest MSR bin edges"))
-    _add_doctor(sub.add_parser("doctor", help="dataset and checkpoint sanity checks"))
-    _add_check(sub.add_parser("check", help="hash and summarize a checkpoint"))
+    _add_quickstart(
+        sub.add_parser(
+            "quickstart",
+            help="print the end-to-end command sequence tailored to a dataset",
+            formatter_class=_Fmt,
+        )
+    )
+    _add_train(
+        sub.add_parser(
+            "train",
+            help="train from scratch, resume, or finetune",
+            aliases=["fit"],
+            formatter_class=_Fmt,
+            description="Train or continue a model. --resume continues from last.pth bit-exactly.",
+            epilog=_TRAIN_EXAMPLES,
+        )
+    )
+    _add_val(
+        sub.add_parser(
+            "val",
+            help="evaluate a checkpoint on val and test splits",
+            aliases=["eval", "evaluate", "test"],
+            formatter_class=_Fmt,
+            description="Run a checkpoint over the val and test splits, print exact/char accuracy and CER.",
+            epilog=_EVAL_EXAMPLES,
+        )
+    )
+    _add_predict(
+        sub.add_parser(
+            "predict",
+            help="read one image or a folder, write CSV",
+            aliases=["read", "infer"],
+            formatter_class=_Fmt,
+            description="PyTorch inference for one image or a directory. AMP matches the device.",
+            epilog=_PREDICT_EXAMPLES,
+        )
+    )
+    _add_predict_onnx(
+        sub.add_parser(
+            "predict-onnx",
+            help="read via a hash-verified ONNX release",
+            aliases=["onnx", "predict-ort"],
+            formatter_class=_Fmt,
+            description="ONNX Runtime inference against an exported release directory.",
+            epilog=_PREDICT_ONNX_EXAMPLES,
+        )
+    )
+    _add_export(
+        sub.add_parser(
+            "export",
+            help="export ONNX graphs (one bin or every bin as a release)",
+            formatter_class=_Fmt,
+            description="Export ONNX. --all writes one graph per MSR bin + a release.json with SHA-256s.",
+            epilog=_EXPORT_EXAMPLES,
+        )
+    )
+    _add_benchmark(
+        sub.add_parser(
+            "benchmark",
+            help="measure throughput and latency for a checkpoint or release",
+            aliases=["bench"],
+            formatter_class=_Fmt,
+            description="Warm up then time a checkpoint (PyTorch) or a release (ONNX).",
+            epilog=_BENCHMARK_EXAMPLES,
+        )
+    )
+    _add_info(
+        sub.add_parser(
+            "info",
+            help="show a variant's shape, parameter count and MSR timesteps",
+            formatter_class=_Fmt,
+        )
+    )
+    _add_bins(
+        sub.add_parser(
+            "bins",
+            help="measure aspect ratios and suggest MSR bin edges",
+            formatter_class=_Fmt,
+            description="Scan the dataset's aspect ratios and print percentiles + suggested edges.",
+        )
+    )
+    _add_doctor(
+        sub.add_parser(
+            "doctor",
+            help="dataset or checkpoint sanity report (pass either)",
+            formatter_class=_Fmt,
+        )
+    )
+    _add_check(
+        sub.add_parser(
+            "check",
+            help="hash and summarize a checkpoint",
+            formatter_class=_Fmt,
+        )
+    )
     return parser
 
 
@@ -30,6 +142,68 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--device", default=None, help="cuda, cuda:N, cpu, auto (default auto)"
     )
+
+
+_TRAIN_EXAMPLES = """\
+Examples:
+  # Train base from scratch
+  svtrv2 train --model base --data DATA --name run1
+
+  # Resume bit-exactly from last.pth
+  svtrv2 train --model base --data DATA --name run1 --resume
+
+  # Finetune a converged checkpoint with the shipped recipe
+  svtrv2 train --model base --data DATA --name run2 \\
+               --init-ckpt runs/run1/best.pth --finetune \\
+               --config configs/finetune.yaml
+
+  # Short aliases: n, s, b, m, l, xl all work with --model
+"""
+
+_EVAL_EXAMPLES = """\
+Examples:
+  svtrv2 eval  --ckpt runs/run1/best.pth --data DATA
+  svtrv2 test  --ckpt runs/run1/best.pth --data DATA --batch 64
+"""
+
+_PREDICT_EXAMPLES = """\
+Examples:
+  # One image
+  svtrv2 predict --ckpt runs/run1/best.pth --source img.jpg
+
+  # A directory, write CSV, flag anything under 0.95 confidence
+  svtrv2 predict --ckpt runs/run1/best.pth --source photos/ -o out.csv --min-conf 0.95
+"""
+
+_PREDICT_ONNX_EXAMPLES = """\
+Examples:
+  svtrv2 predict-onnx --release release/ --source photos/ -o out.csv
+  svtrv2 predict-onnx --release release/ --source img.jpg --providers CUDAExecutionProvider,CPUExecutionProvider
+"""
+
+_EXPORT_EXAMPLES = """\
+Examples:
+  # One graph (medium bin)
+  svtrv2 export --ckpt runs/run1/best.pth --output model.onnx
+
+  # Full release: one graph per bin + release.json with SHA-256s
+  svtrv2 export --ckpt runs/run1/best.pth --all --output release/
+"""
+
+_BENCHMARK_EXAMPLES = """\
+Examples:
+  # PyTorch benchmark on a checkpoint
+  svtrv2 benchmark --ckpt runs/run1/best.pth --bin medium --iters 200
+
+  # ONNX benchmark on a release
+  svtrv2 benchmark --release release/ --bin medium --iters 200
+"""
+
+
+def _add_quickstart(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--data", default="DATA", help="dataset path to put in the printed commands")
+    p.add_argument("--model", default="base")
+    p.add_argument("--name", default="run1")
 
 
 def _add_train(p: argparse.ArgumentParser) -> None:
@@ -101,8 +275,8 @@ def _add_train(p: argparse.ArgumentParser) -> None:
 
 
 def _add_val(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--ckpt", required=True)
-    p.add_argument("--data", required=True)
+    p.add_argument("--ckpt", required=True, help="checkpoint path (best.pth or last.pth)")
+    p.add_argument("--data", required=True, help="dataset dir (reuses the saved split if present)")
     p.add_argument("--batch", type=int, default=None)
     p.add_argument("--trusted-legacy", action="store_true")
     _common(p)
@@ -171,8 +345,25 @@ def _add_export(p: argparse.ArgumentParser) -> None:
     p.add_argument("--trusted-legacy", action="store_true")
 
 
+def _add_benchmark(p: argparse.ArgumentParser) -> None:
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--ckpt", default=None, help="PyTorch checkpoint to benchmark")
+    g.add_argument("--release", default=None, help="exported ONNX release directory")
+    p.add_argument(
+        "--bin",
+        default="medium",
+        help="MSR bin name to time (any of the names in the release / ckpt)",
+    )
+    p.add_argument("--batch", type=int, default=1)
+    p.add_argument("--iters", type=int, default=100, help="timed iterations after warmup")
+    p.add_argument("--warmup", type=int, default=20)
+    p.add_argument("--no-amp", action="store_true")
+    p.add_argument("--trusted-legacy", action="store_true")
+    _common(p)
+
+
 def _add_info(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--model", default="base")
+    p.add_argument("--model", default="base", help=f"one of {', '.join(VARIANTS)}")
 
 
 def _add_bins(p: argparse.ArgumentParser) -> None:

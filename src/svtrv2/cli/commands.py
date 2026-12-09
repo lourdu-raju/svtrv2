@@ -6,12 +6,26 @@ import csv
 import json
 import logging
 import sys
+import time
 from pathlib import Path
 
 from .. import __version__
 from ..config import load_config
 from ..models.variants import VARIANTS, get_variant, resolve_model_name
 from .parser import build_parser
+
+# Aliases map to their canonical command name.
+_ALIASES = {
+    "fit": "train",
+    "eval": "val",
+    "evaluate": "val",
+    "test": "val",
+    "read": "predict",
+    "infer": "predict",
+    "onnx": "predict-onnx",
+    "predict-ort": "predict-onnx",
+    "bench": "benchmark",
+}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,8 +40,49 @@ def main(argv: list[str] | None = None) -> int:
     if not args.command:
         parser.print_help()
         return 0
+    cmd = _ALIASES.get(args.command, args.command)
     print(f"\n  svtrv2 v{__version__}\n")
-    return _DISPATCH[args.command](args)
+    return _DISPATCH[cmd](args)
+
+
+def _cmd_quickstart(args) -> int:
+    data = args.data
+    model = args.model
+    name = args.name
+    print(
+        f"""\
+  Quickstart for svtrv2 (model: {model}, data: {data}, name: {name})
+
+  1. Sanity-check the dataset
+     svtrv2 doctor {data}
+
+  2. (Recommended) fit MSR canvas edges to your data
+     svtrv2 bins   --data {data}
+     # then edit configs/train.yaml if suggested edges differ
+
+  3. Train
+     svtrv2 train  --model {model} --data {data} --name {name}
+
+  4. Evaluate
+     svtrv2 eval   --ckpt runs/{name}/best.pth --data {data}
+
+  5. Predict on a folder (writes CSV, flags low-confidence rows)
+     svtrv2 predict --ckpt runs/{name}/best.pth --source photos/ -o out.csv
+
+  6. Export to ONNX (per-bin, with SHA-256 manifest)
+     svtrv2 export  --ckpt runs/{name}/best.pth --all --output release/
+
+  7. Serve with ONNX Runtime (hash-verified on open)
+     svtrv2 predict-onnx --release release/ --source photos/ -o out.csv
+
+  Tips
+   - --resume continues from <project>/<name>/last.pth bit-exactly.
+   - --init-ckpt + --finetune --config configs/finetune.yaml for finetuning.
+   - --device cuda:0, cuda, cpu, or auto (default).
+   - svtrv2 info --model {model}   prints parameter counts and MSR timesteps.
+"""
+    )
+    return 0
 
 
 def _cmd_train(args) -> int:
@@ -76,7 +131,6 @@ def _cmd_train(args) -> int:
 
 
 def _cmd_val(args) -> int:
-    import torch
     import torch.nn as nn
 
     from ..data import build_loaders
@@ -248,6 +302,95 @@ def _cmd_export(args) -> int:
     return 0
 
 
+def _cmd_benchmark(args) -> int:
+    import torch
+
+    from ..engine.checkpoints import load_checkpoint
+    from ..engine.runtime import amp_dtype, resolve_device
+
+    def _bin_shape(bins: list[dict], name: str) -> tuple[int, int]:
+        for b in bins:
+            if b.get("name") == name:
+                return int(b["height"]), int(b["width"])
+        raise SystemExit(f"error: no bin named {name!r} in {[b.get('name') for b in bins]}")
+
+    def _pretty(iters: int, total_s: float, batch: int) -> None:
+        per = total_s / iters * 1000.0
+        ips = batch * iters / total_s
+        print(
+            f"  iters={iters}  batch={batch}  mean={per:.2f} ms  "
+            f"throughput={ips:.1f} images/s"
+        )
+
+    if args.ckpt:
+        from ..config import DEFAULT_MSR_BINS
+
+        device = resolve_device(args.device)
+        net, ckpt = load_checkpoint(
+            args.ckpt, device, trusted_legacy=args.trusted_legacy
+        )
+        bins = (ckpt.get("model_config") or {}).get("msr_bins") or DEFAULT_MSR_BINS
+        h, w = _bin_shape(list(bins), args.bin)
+        x = torch.randn(args.batch, 3, h, w, device=device)
+        net.eval()
+        dtype = amp_dtype(device) if not args.no_amp else None
+        with torch.inference_mode():
+            use_amp = dtype is not None and device.type == "cuda"
+            autocast = torch.autocast(
+                device_type=device.type, dtype=dtype, enabled=use_amp
+            )
+            with autocast:
+                for _ in range(args.warmup):
+                    net(x)
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            t0 = time.perf_counter()
+            with autocast:
+                for _ in range(args.iters):
+                    net(x)
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            dt = time.perf_counter() - t0
+        print(
+            f"  {ckpt.get('model_name', '?')}  |  bin {args.bin} ({h}x{w})  |  "
+            f"device {device}  |  amp {'on' if use_amp else 'off'}"
+        )
+        _pretty(args.iters, dt, args.batch)
+        return 0
+
+    # ONNX release path
+    from ..engine.onnx_reader import OnnxReader
+
+    reader = OnnxReader(args.release)
+    try:
+        import numpy as np
+    except ImportError:  # pragma: no cover
+        print("error: numpy is required for the ONNX benchmark", file=sys.stderr)
+        return 1
+    bin_spec = next((b for b in reader.bins if b["name"] == args.bin), None)
+    if bin_spec is None:
+        raise SystemExit(
+            f"error: no bin named {args.bin!r} in release "
+            f"({[b['name'] for b in reader.bins]})"
+        )
+    h, w = int(bin_spec["height"]), int(bin_spec["width"])
+    sess = reader._sessions[args.bin]
+    input_name = sess.get_inputs()[0].name
+    x = np.random.randn(args.batch, 3, h, w).astype(np.float32)
+    for _ in range(args.warmup):
+        sess.run(None, {input_name: x})
+    t0 = time.perf_counter()
+    for _ in range(args.iters):
+        sess.run(None, {input_name: x})
+    dt = time.perf_counter() - t0
+    print(
+        f"  onnx release  |  bin {args.bin} ({h}x{w})  |  "
+        f"providers={sess.get_providers()}"
+    )
+    _pretty(args.iters, dt, args.batch)
+    return 0
+
+
 def _cmd_info(args) -> int:
     import torch
 
@@ -332,11 +475,13 @@ def _cmd_check(args) -> int:
 
 
 _DISPATCH = {
+    "quickstart": _cmd_quickstart,
     "train": _cmd_train,
     "val": _cmd_val,
     "predict": _cmd_predict,
     "predict-onnx": _cmd_predict_onnx,
     "export": _cmd_export,
+    "benchmark": _cmd_benchmark,
     "info": _cmd_info,
     "bins": _cmd_bins,
     "doctor": _cmd_doctor,

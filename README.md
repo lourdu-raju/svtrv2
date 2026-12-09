@@ -23,6 +23,7 @@
   <a href="#model-sizes">Model sizes</a> ·
   <a href="#command-line">Command line</a> ·
   <a href="#python-api">Python API</a> ·
+  <a href="docs/USAGE.md">Usage guide</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a>
 </p>
 
@@ -88,14 +89,25 @@ agreement verified (fails on mismatch, never warns).
 
 ```bash
 pip install -e ".[export]"
-svtrv2 info --model base
-svtrv2 bins --data /path/to/dataset       # fit MSR edges to your data
-svtrv2 train --model base --data /path/to/dataset --name run1
-svtrv2 val   --ckpt runs/run1/best.pth --data /path/to/dataset
-svtrv2 predict --ckpt runs/run1/best.pth --source /path/to/images -o out.csv
-svtrv2 export --ckpt runs/run1/best.pth --all --output release/
-svtrv2 predict-onnx --release release/ --source /path/to/images -o out.csv
+svtrv2 quickstart --data /path/to/dataset --model base --name run1   # prints the whole flow
 ```
+
+Or run it directly:
+
+```bash
+svtrv2 doctor  /path/to/dataset                                      # sanity-check
+svtrv2 bins    --data /path/to/dataset                                # fit MSR edges
+svtrv2 train   --model base --data /path/to/dataset --name run1
+svtrv2 eval    --ckpt runs/run1/best.pth --data /path/to/dataset
+svtrv2 predict --ckpt runs/run1/best.pth --source /path/to/images -o out.csv
+svtrv2 export  --ckpt runs/run1/best.pth --all --output release/
+svtrv2 predict-onnx --release release/ --source /path/to/images -o out.csv
+svtrv2 benchmark --ckpt runs/run1/best.pth --bin medium               # throughput
+```
+
+`eval`, `evaluate`, `test`, `val` are the same command; `read`, `infer`,
+`predict` too; `bench` is `benchmark`. Full walk-through:
+[docs/USAGE.md](docs/USAGE.md).
 
 ## How it works
 
@@ -143,16 +155,34 @@ p90=3.35). Refit to your data with `svtrv2 bins` and edit
 
 ## Command line
 
+Every subcommand has `--help` with its own examples; `svtrv2 quickstart`
+prints the whole flow tailored to your paths.
+
+| command | aliases | purpose |
+|---|---|---|
+| `quickstart`   |                              | print the end-to-end command sequence |
+| `info`         |                              | variant shape, parameter count, MSR timesteps |
+| `doctor`       |                              | dataset or checkpoint sanity report |
+| `bins`         |                              | aspect-ratio percentiles + suggested MSR edges |
+| `train`        | `fit`                        | train / resume / finetune |
+| `val`          | `eval`, `evaluate`, `test`   | per-split loss + exact/char/CER |
+| `predict`      | `read`, `infer`              | PyTorch inference, one image or a folder |
+| `predict-onnx` | `onnx`, `predict-ort`        | ORT inference against a release |
+| `export`       |                              | ONNX export; `--all` writes a release with SHA-256s |
+| `benchmark`    | `bench`                      | throughput/latency for a checkpoint or release |
+| `check`        |                              | hash + summarize a checkpoint |
+
 ```bash
 svtrv2 train         --model base --data DATA --name run1
 svtrv2 train         --model base --data DATA --name run1 --resume
 svtrv2 train         --model base --data DATA --name run2 \
                      --init-ckpt runs/run1/best.pth --finetune \
                      --config configs/finetune.yaml
-svtrv2 val           --ckpt runs/run1/best.pth --data DATA
+svtrv2 eval          --ckpt runs/run1/best.pth --data DATA
 svtrv2 predict       --ckpt runs/run1/best.pth --source img_or_dir -o readings.csv
 svtrv2 predict-onnx  --release release/ --source img_or_dir -o readings.csv
 svtrv2 export        --ckpt runs/run1/best.pth --all --output release/
+svtrv2 benchmark     --ckpt runs/run1/best.pth --bin medium --iters 200
 svtrv2 info          --model xl
 svtrv2 bins          --data DATA
 svtrv2 doctor        DATA          # or a checkpoint path
