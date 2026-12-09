@@ -1,0 +1,75 @@
+name: Bug report
+description: Something in the library misbehaves.
+title: "[bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a report. Please fill in the
+        fields below so the problem can be reproduced.
+
+        **Please do not file security issues here** — see
+        [SECURITY.md](../SECURITY.md).
+
+  - type: input
+    id: version
+    attributes:
+      label: svtrv2 version
+      description: Output of `svtrv2 --version` (or the commit hash).
+      placeholder: "2.0.0"
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.11.9"
+    validations:
+      required: true
+
+  - type: input
+    id: torch
+    attributes:
+      label: PyTorch version
+      placeholder: "2.4.0+cu121"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - CPU
+        - CUDA (Ampere+)
+        - CUDA (pre-Ampere)
+        - DGX Spark / GB10 unified memory
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What command / API call did you run, what did you see?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: A command line, snippet, or tiny script.
+      render: shell
+    validations:
+      required: true

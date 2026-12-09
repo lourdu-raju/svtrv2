@@ -1,0 +1,52 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "SVTRv2: Digital-Meter OCR with Multi-Size Resizing"
+abstract: >-
+  SVTRv2 is a compact, ONNX-exportable CTC OCR engine specialised for
+  pre-cropped seven-segment digital-meter displays. It ships six model
+  sizes (nano → xlarge), multi-size resizing with three canvases, a
+  training-only semantic guidance module, bit-exact resume, finetune,
+  mandatory torch-vs-ORT parity checks on export, and SHA-256 verified
+  ONNX releases. Runs on CUDA, CPU and DGX Spark unified-memory parts.
+authors:
+  - family-names: Raju
+    given-names: Lourdu
+    alias: lourdu-raju
+version: "2.0.0"
+date-released: "2026-12-09"
+license: MIT
+repository-code: "https://github.com/lourdu-raju/svtrv2"
+url: "https://github.com/lourdu-raju/svtrv2"
+keywords:
+  - ocr
+  - meter-reading
+  - seven-segment
+  - scene-text-recognition
+  - pytorch
+  - ctc
+  - onnx
+preferred-citation:
+  type: software
+  title: "SVTRv2: Digital-Meter OCR with Multi-Size Resizing"
+  authors:
+    - family-names: Raju
+      given-names: Lourdu
+  year: 2026
+  version: "2.0.0"
+  url: "https://github.com/lourdu-raju/svtrv2"
+references:
+  - type: article
+    title: "SVTRv2: CTC Beats Encoder-Decoder Models in Scene Text Recognition"
+    authors:
+      - family-names: Du
+        given-names: Yongkun
+      - family-names: Chen
+        given-names: Zhineng
+    year: 2024
+    identifiers:
+      - type: other
+        value: "arXiv:2411.15858"
+    notes: >-
+      This project implements and specialises ideas from the SVTRv2
+      paper for seven-segment meter reading. The paper authors are not
+      affiliated with this repository.

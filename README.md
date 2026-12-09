@@ -9,7 +9,13 @@
   <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white"></a>
   <a href="https://pytorch.org/"><img alt="PyTorch 2.3+" src="https://img.shields.io/badge/PyTorch-2.3%2B-EE4C2C?logo=pytorch&logoColor=white"></a>
   <img alt="Six model sizes" src="https://img.shields.io/badge/sizes-nano%20%E2%86%92%20xlarge-4fd1c5">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Paper" src="https://img.shields.io/badge/paper-arXiv%202411.15858-b31b1b">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-56%20passing-brightgreen">
+</p>
+
+<p align="center">
+  Developed by <a href="https://github.com/lourdu-raju"><b>Lourdu Raju</b></a>
 </p>
 
 <p align="center">
@@ -245,6 +251,36 @@ make test
 CPU-only and fully synthetic -- the suite renders its own seven-segment
 images, so no dataset is required.
 
+## Security
+
+See [SECURITY.md](SECURITY.md) for the threat model and reporting process. In
+short: checkpoints are loaded with `torch.load(weights_only=True)` under a
+tight numpy allowlist, YAML configs with a duplicate-key-rejecting safe
+loader bounded at 1 MiB, and ONNX releases carry SHA-256 digests that are
+verified at open time.
+
+## Citation
+
+If you use this code or its results in your work, please cite it:
+
+```bibtex
+@software{raju_svtrv2_2026,
+  author  = {Lourdu Raju},
+  title   = {{SVTRv2}: Digital-Meter OCR with Multi-Size Resizing},
+  year    = {2026},
+  url     = {https://github.com/lourdu-raju/svtrv2},
+  version = {2.0.0}
+}
+```
+
+See also [CITATION.cff](CITATION.cff).
+
+## Author
+
+**Lourdu Raju** — design, implementation, training recipe, release
+engineering. Reach out via [GitHub](https://github.com/lourdu-raju) or
+the repository's issue tracker.
+
 ## License
 
-Proprietary. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
